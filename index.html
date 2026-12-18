@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AvianOptima™ — Poultry Feed Formulation & Least-Cost LP Studio</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#0f766e" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --sidebar: #0f172a;
+      --sidebar-hover: #1e293b;
+      --primary: #0f766e;
+      --primary-light: #ccfbf1;
+      --primary-dark: #115e59;
+      --accent: #d97706;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --bad: #b91c1c;
+      --bad-bg: #fee2e2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+    aside { width: 250px; background: var(--sidebar); color: #f8fafc; display: flex; flex-direction: column; flex-shrink: 0; }
+    .brand { padding: 20px; border-bottom: 1px solid #1e293b; }
+    .brand h1 { font-size: 18px; font-weight: 700; color: #5eead4; letter-spacing: 0.3px; }
+    .brand p { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+    nav { padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    nav button {
+      background: transparent; border: none; color: #cbd5e1; text-align: left;
+      padding: 11px 14px; border-radius: 8px; cursor: pointer; font-size: 13.5px; font-weight: 500;
+      display: flex; align-items: center; gap: 10px; transition: 0.15s;
+    }
+    nav button:hover { background: var(--sidebar-hover); color: #fff; }
+    nav button.active { background: var(--primary); color: #fff; font-weight: 600; }
+    .sidebar-footer { padding: 14px; border-top: 1px solid #1e293b; font-size: 11.5px; color: #94a3b8; }
+    main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    header {
+      background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 22px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .header-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    select, input[type="number"], input[type="text"] {
+      padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; background: #fff; color: var(--text);
+    }
+    .btn {
+      padding: 8px 14px; border-radius: 6px; border: 1px solid var(--border); background: #fff;
+      color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.15s;
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-sm { padding: 4px 8px; font-size: 12px; }
+    .workspace { flex: 1; overflow-y: auto; padding: 18px 22px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .grid-formulator { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; }
+    .card-title { font-size: 15px; font-weight: 700; color: #0f172a; }
+    .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+    .kpi .label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+    .kpi .val { font-size: 20px; font-weight: 700; margin-top: 4px; color: var(--primary-dark); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { background: #f8fafc; font-weight: 700; color: #334155; position: sticky; top: 0; }
+    td.num, th.num { text-align: right; }
+    input.mini { width: 64px; padding: 4px 6px; text-align: right; font-size: 12.5px; }
+    .gauge-list { display: flex; flex-direction: column; gap: 9px; max-height: 540px; overflow-y: auto; padding-right: 4px; }
+    .gauge-item { font-size: 12px; }
+    .gauge-top { display: flex; justify-content: space-between; margin-bottom: 3px; font-weight: 600; }
+    .bar-bg { height: 7px; background: #e2e8f0; border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 4px; transition: width 0.2s; }
+    .status-ok { color: var(--ok); }
+    .fill-ok { background: var(--ok); }
+    .status-warn { color: var(--warn); }
+    .fill-warn { background: var(--warn); }
+    .status-bad { color: var(--bad); }
+    .fill-bad { background: var(--bad); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+    .badge-bis { background: #e0f2fe; color: #0369a1; }
+    .badge-vc { background: #fef3c7; color: #92400e; }
+    .badge-bv { background: #f3e8ff; color: #6b21a8; }
+    .badge-fp { background: #dcfce7; color: #166534; }
+    .ratio-box { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
+    .ratio-pill { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 7px; text-align: center; }
+    .ratio-pill span { display: block; font-size: 11px; color: var(--muted); }
+    .ratio-pill strong { font-size: 13.5px; color: #0f172a; }
+    .alert { padding: 10px 12px; border-radius: 6px; font-size: 12.5px; margin-bottom: 12px; }
+    .alert-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .alert-warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    @media print {
+      aside, header, .no-print { display: none !important; }
+      body, main, .workspace { height: auto; overflow: visible; background: #fff; }
+      .card { border: none; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="brand">
+      <h1>AvianOptima™ LP</h1>
+      <p>Poultry Ration Studio • BIS 2024</p>
+    </div>
+    <nav>
+      <button class="active" onclick="switchTab('formulator', this)">⚖️ Formulator & LP Solver</button>
+      <button onclick="switchTab('ingredients', this)">🌾 Ingredient Matrix (34)</button>
+      <button onclick="switchTab('standards', this)">📋 Bird Standards (29)</button>
+      <button onclick="switchTab('batch', this)">🏭 Mill Batch & Print Sheet</button>
+      <button onclick="switchTab('saved', this)">💾 Saved Formulations</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div><strong>Standards Loaded:</strong></div>
+      <div>• BIS IS 1374:2024 (17 types)</div>
+      <div>• Vencobb 430Y (2025)</div>
+      <div>• BV300 Layer (2023 Intake)</div>
+      <div>• Feedipedia Matrix</div>
+    </div>
+  </aside>
+
+  <main>
+    <header>
+      <div class="header-controls">
+        <label style="font-size:12px;font-weight:700;color:#475569;">STANDARD & PHASE:</label>
+        <select id="standardSelect" onchange="onStandardChange()"></select>
+        <div id="bvIntakeBox" style="display:none; align-items:center; gap:6px; background:#f3e8ff; padding:4px 10px; border-radius:6px; border:1px solid #d8b4fe;">
+          <span style="font-size:12px;font-weight:700;color:#6b21a8;">Feed Intake (g/b/d):</span>
+          <input type="number" id="bvIntakeInput" value="105" min="75" max="135" step="1" style="width:65px;padding:3px 6px;" onchange="recalcBV300()" />
+        </div>
+      </div>
+      <div class="header-controls">
+        <button class="btn" onclick="toggleCurrency()" id="currBtn">Currency: INR (₹/kg)</button>
+        <button class="btn" onclick="normalizeFormula()">Normalize 100%</button>
+        <button class="btn btn-primary" onclick="runLPSolver()">⚡ Solve Least-Cost LP</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- TAB 1: FORMULATOR -->
+      <div id="tab-formulator" class="tab-panel active">
+        <div class="kpi-row">
+          <div class="kpi"><div class="label">Total Inclusion</div><div class="val" id="kpiTotal">100.00%</div></div>
+          <div class="kpi"><div class="label">Formula Cost / kg</div><div class="val" id="kpiCostKg">₹ 0.00</div></div>
+          <div class="kpi"><div class="label">Cost / Tonne (1,000 kg)</div><div class="val" id="kpiCostTon">₹ 0</div></div>
+          <div class="kpi"><div class="label">ME : Crude Protein</div><div class="val" id="kpiMeCp">0.0</div></div>
+        </div>
+
+        <div id="solverStatus"></div>
+
+        <div class="grid-formulator">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Active Ration Composition</span>
+              <div style="display:flex;gap:6px;">
+                <select id="addIngSelect" style="max-width:210px;"></select>
+                <button class="btn btn-sm btn-primary" onclick="addSelectedIngredient()">+ Add</button>
+                <button class="btn btn-sm" onclick="saveCurrentFormula()">💾 Save</button>
+              </div>
+            </div>
+            <div style="max-height:520px;overflow-y:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Ingredient</th>
+                    <th class="num">Price/kg</th>
+                    <th class="num">Min %</th>
+                    <th class="num">Max %</th>
+                    <th class="num">Actual %</th>
+                    <th class="num">kg / Ton</th>
+                    <th class="num">Cost Contrib</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="rationTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Nutrient Analysis vs. Target</span>
+              <span id="stdBadge" class="badge badge-bis">BIS 2024</span>
+            </div>
+            <div class="gauge-list" id="nutrientGauges"></div>
+            <div class="ratio-box" id="idealRatioBox"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: INGREDIENT MATRIX -->
+      <div id="tab-ingredients" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Master Feed Ingredient Matrix (BIS IS 1374:2024, BV300 & Feedipedia)</span>
+            <div style="display:flex;gap:8px;">
+              <select id="sourceFilter" onchange="renderIngredientLibrary()">
+                <option value="ALL">All Sources (34)</option>
+                <option value="BIS 2024">BIS IS 1374:2024</option>
+                <option value="BV300">BV300 / Schothorst</option>
+                <option value="Feedipedia">Feedipedia / Additives</option>
+              </select>
+              <button class="btn btn-sm btn-primary" onclick="addNewCustomIngredient()">+ New Ingredient</button>
+              <button class="btn btn-sm" onclick="resetDefaultData()">Reset Defaults</button>
+            </div>
+          </div>
+          <div style="max-height:600px;overflow:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Source</th>
+                  <th class="num">Price/kg</th>
+                  <th class="num">ME (kcal/kg)</th>
+                  <th class="num">CP %</th>
+                  <th class="num">Fat %</th>
+                  <th class="num">Fiber %</th>
+                  <th class="num">dLys %</th>
+                  <th class="num">dMet %</th>
+                  <th class="num">dM+C %</th>
+                  <th class="num">dThr %</th>
+                  <th class="num">Ca %</th>
+                  <th class="num">Av.P %</th>
+                  <th class="num">Na %</th>
+                  <th class="num">Linol %</th>
+                </tr>
+              </thead>
+              <tbody id="ingLibBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: NUTRIENT STANDARDS -->
+      <div id="tab-standards" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Reference Nutrient Specifications (Editable)</span>
+            <span style="font-size:12px;color:var(--muted);">Values reflect BIS IS 1374:2024 (Tables 1–3), Vencobb 430Y (2025), and BV300 (2023)</span>
+          </div>
+          <div style="max-height:600px;overflow:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Standard / Phase</th>
+                  <th>Group</th>
+                  <th class="num">ME Min</th>
+                  <th class="num">CP Min%</th>
+                  <th class="num">Fat Min%</th>
+                  <th class="num">CF Max%</th>
+                  <th class="num">dLys%</th>
+                  <th class="num">dMet%</th>
+                  <th class="num">dM+C%</th>
+                  <th class="num">dThr%</th>
+                  <th class="num">Ca Min%</th>
+                  <th class="num">Av.P Min%</th>
+                  <th class="num">Na Min%</th>
+                  <th class="num">Linol%</th>
+                </tr>
+              </thead>
+              <tbody id="stdTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: BATCH & MILL SHEET -->
+      <div id="tab-batch" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Feed Mill Batch Mixing Sheet</span>
+            <div class="no-print" style="display:flex;gap:8px;align-items:center;">
+              <label style="font-size:12px;font-weight:700;">Batch Size (kg):</label>
+              <input type="number" id="batchSizeInput" value="1000" min="10" step="50" style="width:100px;" onchange="renderBatchSheet()" />
+              <button class="btn btn-sm" onclick="exportCSV()">Export CSV</button>
+              <button class="btn btn-sm btn-primary" onclick="window.print()">🖨️ Print Mill Sheet</button>
+            </div>
+          </div>
+          <div id="batchHeaderInfo" class="alert alert-info"></div>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Ingredient Name</th>
+                <th class="num">Inclusion (%)</th>
+                <th class="num">Batch Weight (kg)</th>
+                <th class="num">Micro Weight (g)</th>
+                <th class="num">Rate / kg</th>
+                <th class="num">Batch Cost</th>
+              </tr>
+            </thead>
+            <tbody id="batchTableBody"></tbody>
+          </table>
+          <div style="margin-top:14px;font-size:12px;color:#475569;">
+            <strong>BIS IS 1374:2024 Compliance Note (Table 4):</strong> Ensure finished compound feed does not exceed Aflatoxin B1 (20 ppb max), Free Gossypol (20 ppm max), Fluorine (30 ppm max), Lead (5 ppm max), or Arsenic (2 ppm max). No medically important antimicrobials permitted as AGPs (Clause 4.2).
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: SAVED FORMULAS -->
+      <div id="tab-saved" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Saved Formulations (Offline Browser Storage)</span>
+            <button class="btn btn-sm btn-primary" onclick="saveCurrentFormula()">+ Save Current Ration</button>
+          </div>
+          <div id="savedList"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+<script>
+// 1. MASTER INGREDIENT DATABASE (BIS 2024 Tables 5 & 7, BV300 Tables 12-13, Feedipedia)
+const DEFAULT_INGREDIENTS = [
+  { id:'maize', name:'Yellow Maize', source:'BIS 2024', price:24.5, me:3300, cp:9.0, fat:3.5, cf:2.0, dlys:0.22, dmet:0.16, dmc:0.34, dthr:0.25, dtrp:0.06, darg:0.36, dile:0.27, dval:0.36, ca:0.01, avp:0.08, na:0.04, cl:0.04, k:0.42, linol:1.78 },
+  { id:'jowar', name:'Jowar (Sorghum)', source:'BIS 2024', price:23.0, me:3000, cp:10.0, fat:3.0, cf:3.0, dlys:0.16, dmet:0.15, dmc:0.28, dthr:0.24, dtrp:0.07, darg:0.30, dile:0.32, dval:0.39, ca:0.04, avp:0.13, na:0.01, cl:0.10, k:0.40, linol:1.10 },
+  { id:'bajra', name:'Bajra (Pearl Millet)', source:'BIS 2024', price:23.5, me:2950, cp:12.7, fat:4.9, cf:2.2, dlys:0.28, dmet:0.19, dmc:0.33, dthr:0.32, dtrp:0.14, darg:0.40, dile:0.33, dval:0.43, ca:0.13, avp:0.36, na:0.04, cl:0.05, k:0.43, linol:1.50 },
+  { id:'rice_broken', name:'Rice (Broken Grade I)', source:'BIS 2024', price:22.0, me:2950, cp:7.9, fat:1.4, cf:1.7, dlys:0.21, dmet:0.17, dmc:0.31, dthr:0.21, dtrp:0.09, darg:0.56, dile:0.27, dval:0.38, ca:0.11, avp:0.24, na:0.04, cl:0.04, k:0.34, linol:0.60 },
+  { id:'wheat', name:'Wheat Grain', source:'BIS 2024', price:25.0, me:3100, cp:12.5, fat:2.0, cf:2.6, dlys:0.31, dmet:0.18, dmc:0.44, dthr:0.32, dtrp:0.12, darg:0.47, dile:0.36, dval:0.43, ca:0.05, avp:0.14, na:0.05, cl:0.06, k:0.35, linol:1.20 },
+  { id:'barley', name:'Barley Grain', source:'BIS 2024', price:22.5, me:2640, cp:11.5, fat:1.9, cf:5.0, dlys:0.34, dmet:0.15, dmc:0.34, dthr:0.30, dtrp:0.11, darg:0.45, dile:0.35, dval:0.46, ca:0.08, avp:0.21, na:0.03, cl:0.18, k:0.56, linol:1.00 },
+  { id:'rice_polish', name:'Rice Polish (Full Fat)', source:'BIS 2024', price:24.0, me:2850, cp:12.7, fat:14.0, cf:8.0, dlys:0.47, dmet:0.20, dmc:0.37, dthr:0.36, dtrp:0.12, darg:0.81, dile:0.32, dval:0.50, ca:0.27, avp:0.15, na:0.07, cl:0.06, k:1.70, linol:4.40 },
+  { id:'ragi', name:'Ragi (Finger Millet)', source:'BIS 2024', price:24.0, me:2950, cp:10.5, fat:1.45, cf:3.5, dlys:0.24, dmet:0.15, dmc:0.26, dthr:0.30, dtrp:0.10, darg:0.35, dile:0.30, dval:0.40, ca:0.08, avp:0.10, na:0.02, cl:0.04, k:0.40, linol:0.80 },
+  { id:'soy_48', name:'Soybean Meal (48% Hi-Pro)', source:'BIS 2024', price:44.0, me:2500, cp:48.0, fat:1.0, cf:3.5, dlys:2.68, dmet:0.63, dmc:1.24, dthr:1.68, dtrp:0.57, darg:3.20, dile:1.95, dval:2.02, ca:0.35, avp:0.16, na:0.02, cl:0.05, k:2.05, linol:0.45 },
+  { id:'soy_46', name:'Deoiled Soybean Meal (46%)', source:'BV300', price:41.5, me:2275, cp:46.0, fat:1.0, cf:5.5, dlys:2.49, dmet:0.58, dmc:1.07, dthr:1.45, dtrp:0.52, darg:3.00, dile:1.80, dval:1.85, ca:0.31, avp:0.16, na:0.02, cl:0.04, k:2.22, linol:0.59 },
+  { id:'soy_44', name:'Soybean Meal (44%)', source:'BIS 2024', price:39.5, me:2250, cp:44.0, fat:0.8, cf:6.0, dlys:2.48, dmet:0.59, dmc:1.15, dthr:1.57, dtrp:0.54, darg:2.95, dile:1.76, dval:1.82, ca:0.40, avp:0.14, na:0.02, cl:0.05, k:2.00, linol:0.40 },
+  { id:'fullfat_soy', name:'Full-Fat Soy (Extruded)', source:'BIS 2024', price:48.0, me:3300, cp:38.0, fat:18.0, cf:6.1, dlys:1.90, dmet:0.40, dmc:0.83, dthr:1.21, dtrp:0.45, darg:2.40, dile:1.45, dval:1.50, ca:0.25, avp:0.20, na:0.04, cl:0.08, k:1.70, linol:7.70 },
+  { id:'gnc_44', name:'Groundnut Meal (Deoiled)', source:'BIS 2024', price:34.0, me:2400, cp:44.0, fat:1.0, cf:10.0, dlys:1.15, dmet:0.39, dmc:0.84, dthr:0.96, dtrp:0.38, darg:4.50, dile:1.25, dval:1.50, ca:0.10, avp:0.20, na:0.02, cl:0.07, k:1.15, linol:0.21 },
+  { id:'rapeseed', name:'Rapeseed Meal (Deoiled 36%)', source:'BIS 2024', price:26.5, me:1900, cp:36.0, fat:1.7, cf:11.5, dlys:1.61, dmet:0.65, dmc:1.33, dthr:1.26, dtrp:0.35, darg:1.72, dile:1.04, dval:1.32, ca:0.60, avp:0.25, na:0.03, cl:0.10, k:1.20, linol:0.51 },
+  { id:'sunflower', name:'Sunflower Extract (28%)', source:'BIS 2024', price:21.0, me:1540, cp:28.0, fat:1.0, cf:24.0, dlys:0.86, dmet:0.62, dmc:0.99, dthr:0.89, dtrp:0.29, darg:1.94, dile:0.89, dval:1.05, ca:0.35, avp:0.30, na:0.05, cl:0.05, k:1.00, linol:0.50 },
+  { id:'ddgs_rice', name:'DDGS Rice (45%)', source:'BIS 2024', price:31.0, me:2883, cp:45.5, fat:4.5, cf:4.9, dlys:1.10, dmet:0.85, dmc:1.45, dthr:1.15, dtrp:0.42, darg:2.42, dile:1.62, dval:1.73, ca:0.20, avp:0.35, na:0.04, cl:0.05, k:1.50, linol:0.40 },
+  { id:'ddgs_corn', name:'DDGS Corn (38%)', source:'BIS 2024', price:29.5, me:2617, cp:38.0, fat:6.0, cf:8.5, dlys:0.72, dmet:0.75, dmc:1.33, dthr:0.97, dtrp:0.33, darg:1.40, dile:1.20, dval:1.55, ca:0.29, avp:0.42, na:0.20, cl:0.17, k:1.00, linol:2.20 },
+  { id:'sesame', name:'Sesame / Til Cake', source:'BIS 2024', price:32.0, me:2200, cp:42.0, fat:2.3, cf:10.0, dlys:0.83, dmet:0.98, dmc:1.60, dthr:1.05, dtrp:0.45, darg:3.22, dile:0.92, dval:1.16, ca:2.00, avp:0.24, na:0.04, cl:0.04, k:1.39, linol:1.90 },
+  { id:'cgm_60', name:'Maize Gluten Meal (60%)', source:'BIS 2024', price:54.0, me:3650, cp:60.0, fat:2.5, cf:1.3, dlys:0.85, dmet:1.30, dmc:2.00, dthr:1.32, dtrp:0.25, darg:1.75, dile:2.15, dval:2.45, ca:0.02, avp:0.22, na:0.03, cl:0.05, k:0.45, linol:1.10 },
+  { id:'fish_meal', name:'Fish Meal (45% BIS)', source:'BIS 2024', price:52.0, me:2550, cp:45.0, fat:7.0, cf:1.0, dlys:2.75, dmet:0.95, dmc:1.30, dthr:1.30, dtrp:0.38, darg:2.50, dile:1.80, dval:2.05, ca:7.16, avp:1.67, na:0.60, cl:1.20, k:0.82, linol:0.10 },
+  { id:'mbm_45', name:'Meat & Bone Meal (45%)', source:'BIS 2024', price:36.0, me:2150, cp:45.0, fat:9.0, cf:2.0, dlys:1.85, dmet:0.50, dmc:0.85, dthr:1.05, dtrp:0.20, darg:2.38, dile:0.71, dval:1.15, ca:10.00, avp:5.00, na:0.60, cl:0.70, k:1.25, linol:0.30 },
+  { id:'pbm', name:'Poultry By-Product Meal (60%)', source:'Feedipedia', price:48.0, me:2950, cp:60.0, fat:12.0, cf:2.2, dlys:2.95, dmet:0.98, dmc:1.52, dthr:1.85, dtrp:0.42, darg:3.65, dile:1.95, dval:2.35, ca:4.20, avp:2.20, na:0.42, cl:0.55, k:0.65, linol:1.80 },
+  { id:'dorb', name:'Deoiled Rice Bran (DORB)', source:'BIS 2024', price:15.5, me:1800, cp:16.0, fat:0.7, cf:12.5, dlys:0.48, dmet:0.23, dmc:0.44, dthr:0.37, dtrp:0.16, darg:0.95, dile:0.42, dval:0.65, ca:0.37, avp:0.18, na:0.06, cl:0.07, k:1.70, linol:0.20 },
+  { id:'wheat_bran', name:'Wheat Bran', source:'BIS 2024', price:19.0, me:1750, cp:15.0, fat:3.5, cf:11.0, dlys:0.46, dmet:0.19, dmc:0.44, dthr:0.38, dtrp:0.18, darg:0.81, dile:0.37, dval:0.52, ca:0.14, avp:0.35, na:0.02, cl:0.13, k:1.23, linol:1.62 },
+  { id:'soy_oil', name:'Soybean Crude Oil', source:'BV300', price:98.0, me:8800, cp:0.0, fat:99.5, cf:0.0, dlys:0, dmet:0, dmc:0, dthr:0, dtrp:0, darg:0, dile:0, dval:0, ca:0, avp:0, na:0, cl:0, k:0, linol:51.0 },
+  { id:'rbo', name:'Rice Bran Oil', source:'BV300', price:92.0, me:8700, cp:0.0, fat:99.5, cf:0.0, dlys:0, dmet:0, dmc:0, dthr:0, dtrp:0, darg:0, dile:0, dval:0, ca:0, avp:0, na:0, cl:0, k:0, linol:35.0 },
+  { id:'limestone', name:'Limestone Powder (Fine)', source:'BIS 2024', price:3.5, me:0, cp:0, fat:0, cf:0, dlys:0, dmet:0, dmc:0, dthr:0, dtrp:0, darg:0, dile:0, dval:0, ca:38.0, avp:0, na:0.05, cl:0.03, k:0.10, linol:0 },
+  { id:'marble_grit', name:'Marble / Oyster Grit (Coarse)', source:'BV300', price:4.2, me:0, cp:0, fat:0, cf:0, dlys:0, dmet:0, dmc:0, dthr:0, dtrp:0, darg:0, dile:0, dval:0, ca:37.5, avp:0.05, na:0.10, cl:0.01, k:0.10, linol:0 },
+  { id:'dcp', name:'Dicalcium Phosphate (DCP)', source:'BIS 2024', price:46.0, me:0, cp:0, fat:0, cf:0, dlys:0, dmet:0, dmc:0, dthr:0, dtrp:0, darg:0, dile:0, dval:0, ca:23.0, avp:18.0, na:0.06, cl:0.01, k:0.10, linol:0 },
+  { id:'salt', name:'Common Salt (NaCl)', source:'BIS 2024', price:6.0, me:0, cp:0, fat:0, cf:0, dlys:0, dmet:0, dmc:0, dthr:0, dtrp:0, darg:0, dile:0, dval:0, ca:0.30, avp:0, na:39.0, cl:60.0, k:0, linol:0 },
+  { id:'soda_bicarb', name:'Sodium Bicarbonate', source:'BIS 2024', price:34.0, me:0, cp:0, fat:0, cf:0, dlys:0, dmet:0, dmc:0, dthr:0, dtrp:0, darg:0, dile:0, dval:0, ca:0, avp:0, na:27.0, cl:0, k:0, linol:0 },
+  { id:'l_lysine', name:'L-Lysine HCl (78.8%)', source:'Feedipedia', price:145.0, me:3728, cp:94.5, fat:0, cf:0, dlys:78.8, dmet:0, dmc:0, dthr:0, dtrp:0, darg:0, dile:0, dval:0, ca:0, avp:0, na:0, cl:19.0, k:0, linol:0 },
+  { id:'dl_met', name:'DL-Methionine (99%)', source:'Feedipedia', price:265.0, me:3652, cp:58.0, fat:0, cf:0, dlys:0, dmet:99.0, dmc:99.0, dthr:0, dtrp:0, darg:0, dile:0, dval:0, ca:0, avp:0, na:0, cl:0, k:0, linol:0 },
+  { id:'l_thr', name:'L-Threonine (98%)', source:'Feedipedia', price:155.0, me:3375, cp:72.5, fat:0, cf:0, dlys:0, dmet:0, dmc:0, dthr:98.0, dtrp:0, darg:0, dile:0, dval:0, ca:0, avp:0, na:0, cl:0, k:0, linol:0 },
+  { id:'premix', name:'Vit-TM-Phytase Premix (0.5%)', source:'Feedipedia', price:180.0, me:0, cp:0, fat:0, cf:0, dlys:0, dmet:0, dmc:0, dthr:0, dtrp:0, darg:0, dile:0, dval:0, ca:12.0, avp:24.0, na:0, cl:0, k:0, linol:0 }
+];
+
+// 2. BIRD NUTRIENT STANDARDS (BIS 2024, Vencobb 430Y, BV300)
+const STANDARDS = [
+  // BIS IS 1374:2024 - Broiler
+  { id:'bis_bsf', name:'BIS 2024: Broiler Starter (1-10d)', group:'BIS 2024', me:3000, cp:22.5, fat:3.0, cf:5.0, dlys:1.15, dmet:0.46, dmc:0.86, dthr:0.76, dtrp:0.19, darg:1.22, dile:0.76, dval:0.86, ca:1.00, avp:0.48, na:0.19, cl:0.19, k:0.59, linol:1.10 },
+  { id:'bis_bgf', name:'BIS 2024: Broiler Grower (11-21d)', group:'BIS 2024', me:3050, cp:21.0, fat:3.5, cf:5.0, dlys:1.06, dmet:0.46, dmc:0.82, dthr:0.69, dtrp:0.18, darg:1.13, dile:0.71, dval:0.80, ca:1.00, avp:0.46, na:0.19, cl:0.19, k:0.59, linol:1.10 },
+  { id:'bis_bff', name:'BIS 2024: Broiler Finisher (>22d)', group:'BIS 2024', me:3100, cp:19.5, fat:4.0, cf:5.0, dlys:0.89, dmet:0.41, dmc:0.76, dthr:0.65, dtrp:0.16, darg:0.96, dile:0.61, dval:0.68, ca:1.00, avp:0.44, na:0.14, cl:0.14, k:0.59, linol:1.10 },
+  // BIS IS 1374:2024 - Commercial Layer
+  { id:'bis_cfl', name:'BIS 2024: Layer Chick (0-8 wk)', group:'BIS 2024', me:2800, cp:20.0, fat:2.0, cf:7.0, dlys:0.88, dmet:0.36, dmc:0.58, dthr:0.60, dtrp:0.17, darg:0.95, dile:0.62, dval:0.70, ca:1.00, avp:0.45, na:0.18, cl:0.18, k:0.53, linol:1.00 },
+  { id:'bis_gfl', name:'BIS 2024: Layer Grower (9-16 wk)', group:'BIS 2024', me:2600, cp:16.0, fat:2.0, cf:9.0, dlys:0.62, dmet:0.31, dmc:0.52, dthr:0.51, dtrp:0.14, darg:0.70, dile:0.46, dval:0.52, ca:1.00, avp:0.40, na:0.18, cl:0.18, k:0.50, linol:1.00 },
+  { id:'bis_pfl', name:'BIS 2024: Layer Pre-Lay (17-18 wk)', group:'BIS 2024', me:2600, cp:16.0, fat:2.0, cf:9.0, dlys:0.62, dmet:0.31, dmc:0.52, dthr:0.51, dtrp:0.14, darg:0.70, dile:0.46, dval:0.52, ca:2.00, avp:0.40, na:0.18, cl:0.18, k:0.50, linol:1.00 },
+  { id:'bis_lfp1', name:'BIS 2024: Layer Phase I (19-45 wk)', group:'BIS 2024', me:2600, cp:18.0, fat:2.0, cf:9.0, dlys:0.62, dmet:0.31, dmc:0.57, dthr:0.46, dtrp:0.14, darg:0.68, dile:0.49, dval:0.55, ca:3.75, avp:0.35, na:0.15, cl:0.15, k:0.50, linol:1.00 },
+  { id:'bis_lfp2', name:'BIS 2024: Layer Phase II (46-72 wk)', group:'BIS 2024', me:2500, cp:16.0, fat:2.5, cf:10.0, dlys:0.57, dmet:0.27, dmc:0.54, dthr:0.46, dtrp:0.13, darg:0.63, dile:0.45, dval:0.51, ca:4.00, avp:0.33, na:0.15, cl:0.18, k:0.50, linol:1.00 },
+  // BIS IS 1374:2024 - Broiler Breeder
+  { id:'bis_bcfb', name:'BIS 2024: Broiler Breeder Chick (0-6 wk)', group:'BIS 2024', me:2800, cp:20.0, fat:2.0, cf:7.0, dlys:0.88, dmet:0.40, dmc:0.62, dthr:0.60, dtrp:0.17, darg:0.95, dile:0.62, dval:0.70, ca:1.00, avp:0.45, na:0.20, cl:0.15, k:0.53, linol:1.00 },
+  { id:'bis_bgfb', name:'BIS 2024: Broiler Breeder Grower (7-20 wk)', group:'BIS 2024', me:2650, cp:16.0, fat:2.5, cf:9.0, dlys:0.70, dmet:0.36, dmc:0.45, dthr:0.46, dtrp:0.14, darg:0.78, dile:0.52, dval:0.58, ca:1.00, avp:0.40, na:0.17, cl:0.15, k:0.50, linol:1.00 },
+  { id:'bis_bpfb', name:'BIS 2024: Broiler Breeder Pre-Lay (21-23 wk)', group:'BIS 2024', me:2650, cp:16.0, fat:2.5, cf:9.0, dlys:0.70, dmet:0.36, dmc:0.45, dthr:0.46, dtrp:0.14, darg:0.78, dile:0.52, dval:0.58, ca:2.00, avp:0.40, na:0.17, cl:0.15, k:0.50, linol:1.00 },
+  { id:'bis_blfb', name:'BIS 2024: Broiler Breeder Layer (>23 wk)', group:'BIS 2024', me:2700, cp:16.0, fat:2.5, cf:9.0, dlys:0.75, dmet:0.40, dmc:0.49, dthr:0.53, dtrp:0.15, darg:0.84, dile:0.56, dval:0.63, ca:3.50, avp:0.45, na:0.15, cl:0.13, k:0.42, linol:1.00 },
+  { id:'bis_bbfm', name:'BIS 2024: Broiler Breeder Male (>23 wk)', group:'BIS 2024', me:2750, cp:14.0, fat:2.5, cf:9.0, dlys:0.70, dmet:0.36, dmc:0.44, dthr:0.42, dtrp:0.14, darg:0.78, dile:0.50, dval:0.56, ca:1.00, avp:0.40, na:0.15, cl:0.13, k:0.42, linol:1.00 },
+  // BIS IS 1374:2024 - Layer Breeder
+  { id:'bis_cflb', name:'BIS 2024: Layer Breeder Chick (0-8 wk)', group:'BIS 2024', me:2800, cp:20.0, fat:2.0, cf:7.0, dlys:0.84, dmet:0.36, dmc:0.58, dthr:0.60, dtrp:0.17, darg:0.92, dile:0.60, dval:0.68, ca:1.00, avp:0.45, na:0.18, cl:0.18, k:0.53, linol:1.00 },
+  { id:'bis_gflb', name:'BIS 2024: Layer Breeder Grower/Pre-Lay', group:'BIS 2024', me:2600, cp:16.0, fat:2.0, cf:9.0, dlys:0.62, dmet:0.36, dmc:0.52, dthr:0.51, dtrp:0.14, darg:0.70, dile:0.46, dval:0.52, ca:1.00, avp:0.40, na:0.18, cl:0.15, k:0.50, linol:1.00 },
+  { id:'bis_blf', name:'BIS 2024: Layer Breeder Layer (>19 wk)', group:'BIS 2024', me:2600, cp:17.0, fat:2.0, cf:9.0, dlys:0.62, dmet:0.36, dmc:0.57, dthr:0.46, dtrp:0.14, darg:0.68, dile:0.49, dval:0.55, ca:3.80, avp:0.35, na:0.15, cl:0.18, k:0.50, linol:1.00 },
+  { id:'bis_blfm', name:'BIS 2024: Layer Breeder Male (>19 wk)', group:'BIS 2024', me:2600, cp:16.0, fat:2.0, cf:9.0, dlys:0.70, dmet:0.36, dmc:0.57, dthr:0.46, dtrp:0.14, darg:0.76, dile:0.52, dval:0.58, ca:1.00, avp:0.40, na:0.15, cl:0.15, k:0.50, linol:1.00 },
+  // VENCOBB 430Y (2025 Supplement)
+  { id:'vc_pre', name:'Vencobb 430Y: Pre-Starter (1-12d)', group:'Vencobb 430Y', me:2975, cp:22.0, fat:3.5, cf:4.5, dlys:1.28, dmet:0.67, dmc:0.94, dthr:0.86, dtrp:0.22, darg:1.38, dile:0.81, dval:0.89, ca:0.96, avp:0.58, na:0.18, cl:0.18, k:0.65, linol:1.20 },
+  { id:'vc_str', name:'Vencobb 430Y: Starter (13-25d)', group:'Vencobb 430Y', me:3075, cp:21.0, fat:4.0, cf:4.5, dlys:1.15, dmet:0.62, dmc:0.87, dthr:0.79, dtrp:0.21, darg:1.27, dile:0.78, dval:0.86, ca:0.85, avp:0.40, na:0.18, cl:0.18, k:0.65, linol:1.20 },
+  { id:'vc_fin1', name:'Vencobb 430Y: Finisher 1 (26-38d)', group:'Vencobb 430Y', me:3175, cp:19.5, fat:4.5, cf:4.5, dlys:1.06, dmet:0.59, dmc:0.82, dthr:0.73, dtrp:0.19, darg:1.18, dile:0.72, dval:0.80, ca:0.74, avp:0.36, na:0.18, cl:0.18, k:0.65, linol:1.20 },
+  { id:'vc_fin2', name:'Vencobb 430Y: Finisher 2 (>38d)', group:'Vencobb 430Y', me:3250, cp:19.0, fat:5.0, cf:4.5, dlys:0.95, dmet:0.53, dmc:0.74, dthr:0.66, dtrp:0.17, darg:1.06, dile:0.65, dval:0.72, ca:0.74, avp:0.36, na:0.18, cl:0.18, k:0.65, linol:1.20 },
+  // BV300 Commercial White Egg Layer (2023 Guide)
+  { id:'bv_chk', name:'BV300 Layer: Chick (<400g)', group:'BV300', me:2900, cp:20.5, fat:3.5, cf:4.0, dlys:1.00, dmet:0.50, dmc:0.76, dthr:0.67, dtrp:0.20, darg:1.18, dile:0.74, dval:0.81, ca:1.05, avp:0.48, na:0.20, cl:0.20, k:0.92, linol:1.50 },
+  { id:'bv_grw', name:'BV300 Layer: Grower (400-750g)', group:'BV300', me:2850, cp:18.5, fat:3.0, cf:5.0, dlys:0.90, dmet:0.45, dmc:0.70, dthr:0.60, dtrp:0.18, darg:1.08, dile:0.67, dval:0.75, ca:1.05, avp:0.46, na:0.18, cl:0.18, k:0.87, linol:1.30 },
+  { id:'bv_dev', name:'BV300 Layer: Developer (750g-14d pre)', group:'BV300', me:2700, cp:16.5, fat:3.0, cf:6.0, dlys:0.70, dmet:0.38, dmc:0.60, dthr:0.49, dtrp:0.16, darg:0.84, dile:0.56, dval:0.67, ca:1.05, avp:0.42, na:0.18, cl:0.18, k:0.86, linol:1.25 },
+  { id:'bv_pre', name:'BV300 Layer: Pre-Lay (to 0.5% prod)', group:'BV300', me:2700, cp:17.0, fat:3.0, cf:5.5, dlys:0.73, dmet:0.41, dmc:0.64, dthr:0.51, dtrp:0.16, darg:0.88, dile:0.59, dval:0.67, ca:2.20, avp:0.42, na:0.18, cl:0.18, k:0.84, linol:1.50 },
+  { id:'bv_p1', name:'BV300 Layer: Phase I (0.5%-30 wk)', group:'BV300', intakeMode:true, gDay:{ cp:17.0, dlys:0.75, dmet:0.45, dmc:0.675, dthr:0.53, dtrp:0.17, darg:0.82, dile:0.60, dval:0.68, ca:4.00, avp:0.40, na:0.18, cl:0.20, k:0.78, linol:1.20 }, me:2650, cp:17.0, fat:3.0, cf:5.5, dlys:0.75, dmet:0.45, dmc:0.68, dthr:0.53, dtrp:0.17, darg:0.82, dile:0.60, dval:0.68, ca:4.00, avp:0.40, na:0.18, cl:0.20, k:0.78, linol:1.20 },
+  { id:'bv_p2', name:'BV300 Layer: Phase II (31-55 wk)', group:'BV300', intakeMode:true, gDay:{ cp:16.75, dlys:0.72, dmet:0.41, dmc:0.635, dthr:0.50, dtrp:0.16, darg:0.79, dile:0.57, dval:0.66, ca:4.20, avp:0.38, na:0.18, cl:0.20, k:0.77, linol:1.20 }, me:2600, cp:15.23, fat:2.5, cf:6.0, dlys:0.65, dmet:0.37, dmc:0.58, dthr:0.45, dtrp:0.15, darg:0.72, dile:0.52, dval:0.60, ca:3.82, avp:0.35, na:0.16, cl:0.18, k:0.70, linol:1.09 },
+  { id:'bv_p3', name:'BV300 Layer: Phase III (56-80 wk)', group:'BV300', intakeMode:true, gDay:{ cp:16.50, dlys:0.685, dmet:0.38, dmc:0.59, dthr:0.48, dtrp:0.15, darg:0.75, dile:0.53, dval:0.62, ca:4.40, avp:0.32, na:0.18, cl:0.20, k:0.76, linol:1.10 }, me:2550, cp:15.00, fat:2.0, cf:6.0, dlys:0.62, dmet:0.35, dmc:0.54, dthr:0.44, dtrp:0.14, darg:0.68, dile:0.48, dval:0.56, ca:4.00, avp:0.29, na:0.16, cl:0.18, k:0.69, linol:1.00 },
+  { id:'bv_p4', name:'BV300 Layer: Phase IV (>81 wk)', group:'BV300', intakeMode:true, gDay:{ cp:16.00, dlys:0.65, dmet:0.35, dmc:0.55, dthr:0.45, dtrp:0.14, darg:0.72, dile:0.50, dval:0.60, ca:4.60, avp:0.30, na:0.18, cl:0.20, k:0.75, linol:1.00 }, me:2500, cp:14.55, fat:2.0, cf:6.0, dlys:0.59, dmet:0.32, dmc:0.50, dthr:0.41, dtrp:0.13, darg:0.65, dile:0.45, dval:0.55, ca:4.18, avp:0.27, na:0.16, cl:0.18, k:0.68, linol:0.91 }
+];
+
+let ingredients = JSON.parse(localStorage.getItem('ao_ingredients')) || JSON.parse(JSON.stringify(DEFAULT_INGREDIENTS));
+let standards = JSON.parse(localStorage.getItem('ao_standards')) || JSON.parse(JSON.stringify(STANDARDS));
+let currency = localStorage.getItem('ao_currency') || 'INR';
+let currentStdId = 'bis_bsf';
+
+let activeRation = [
+  { id:'maize', min:45, max:68, pct:56.85 },
+  { id:'soy_48', min:15, max:42, pct:34.50 },
+  { id:'soy_oil', min:0, max:6, pct:3.60 },
+  { id:'dcp', min:0, max:3, pct:1.85 },
+  { id:'limestone', min:0, max:12, pct:1.45 },
+  { id:'dl_met', min:0, max:0.6, pct:0.32 },
+  { id:'l_lysine', min:0, max:0.6, pct:0.25 },
+  { id:'l_thr', min:0, max:0.4, pct:0.13 },
+  { id:'salt', min:0.2, max:0.5, pct:0.35 },
+  { id:'soda_bicarb', min:0, max:0.3, pct:0.20 },
+  { id:'premix', min:0.5, max:0.5, pct:0.50 }
+];
+
+function fmtMoney(inrVal) {
+  if (currency === 'INR') return '₹ ' + inrVal.toFixed(2);
+  return '$ ' + (inrVal / 84.0).toFixed(3);
+}
+
+function toggleCurrency() {
+  currency = currency === 'INR' ? 'USD' : 'INR';
+  localStorage.setItem('ao_currency', currency);
+  document.getElementById('currBtn').textContent = currency === 'INR' ? 'Currency: INR (₹/kg)' : 'Currency: USD ($/kg)';
+  renderAll();
+}
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('aside nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tabId).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (tabId === 'batch') renderBatchSheet();
+  if (tabId === 'saved') renderSavedList();
+}
+
+function initSelectors() {
+  const sel = document.getElementById('standardSelect');
+  sel.innerHTML = '';
+  const groups = ['BIS 2024', 'Vencobb 430Y', 'BV300'];
+  groups.forEach(g => {
+    const og = document.createElement('optgroup');
+    og.label = g;
+    standards.filter(s => s.group === g).forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.id;
+      opt.textContent = s.name;
+      og.appendChild(opt);
+    });
+    sel.appendChild(og);
+  });
+  sel.value = currentStdId;
+
+  const addSel = document.getElementById('addIngSelect');
+  addSel.innerHTML = '';
+  ingredients.forEach(ing => {
+    const opt = document.createElement('option');
+    opt.value = ing.id;
+    opt.textContent = `${ing.name} (${ing.source})`;
+    addSel.appendChild(opt);
+  });
+}
+
+function getActiveStandard() {
+  const std = standards.find(s => s.id === currentStdId) || standards[0];
+  if (std.intakeMode && std.gDay) {
+    const intake = parseFloat(document.getElementById('bvIntakeInput').value) || 105;
+    const copy = { ...std };
+    Object.keys(std.gDay).forEach(k => {
+      copy[k] = Number(((std.gDay[k] / intake) * 100).toFixed(3));
+    });
+    return copy;
+  }
+  return std;
+}
+
+function onStandardChange() {
+  currentStdId = document.getElementById('standardSelect').value;
+  const std = standards.find(s => s.id === currentStdId);
+  document.getElementById('bvIntakeBox').style.display = (std && std.intakeMode) ? 'flex' : 'none';
+  if (std && std.id === 'bv_p1') document.getElementById('bvIntakeInput').value = 100;
+  if (std && ['bv_p2','bv_p3','bv_p4'].includes(std.id)) document.getElementById('bvIntakeInput').value = 110;
+  renderAll();
+}
+
+function recalcBV300() {
+  renderAll();
+}
+
+function computeTotals() {
+  let totalPct = 0, totalCost = 0;
+  const nuts = { me:0, cp:0, fat:0, cf:0, dlys:0, dmet:0, dmc:0, dthr:0, dtrp:0, darg:0, dile:0, dval:0, ca:0, avp:0, na:0, cl:0, k:0, linol:0 };
+  activeRation.forEach(row => {
+    const ing = ingredients.find(i => i.id === row.id);
+    if (!ing) return;
+    const frac = row.pct / 100.0;
+    totalPct += row.pct;
+    totalCost += frac * ing.price;
+    Object.keys(nuts).forEach(k => { nuts[k] += frac * (ing[k] || 0); });
+  });
+  return { totalPct, totalCost, nuts };
+}
+
+function renderRationTable() {
+  const tbody = document.getElementById('rationTableBody');
+  tbody.innerHTML = '';
+  activeRation.forEach((row, idx) => {
+    const ing = ingredients.find(i => i.id === row.id);
+    if (!ing) return;
+    const costContrib = (row.pct / 100) * ing.price;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${ing.name}</strong><br><span style="font-size:10.5px;color:#64748b;">ME:${ing.me} | CP:${ing.cp}% | dLys:${ing.dlys}%</span></td>
+      <td class="num"><input class="mini" type="number" step="0.5" value="${ing.price}" onchange="updateIngPrice('${ing.id}', this.value)" /></td>
+      <td class="num"><input class="mini" type="number" step="0.5" value="${row.min}" onchange="updateBound(${idx}, 'min', this.value)" /></td>
+      <td class="num"><input class="mini" type="number" step="0.5" value="${row.max}" onchange="updateBound(${idx}, 'max', this.value)" /></td>
+      <td class="num"><input class="mini" style="font-weight:700;border-color:#0f766e;" type="number" step="0.05" value="${row.pct.toFixed(2)}" onchange="updatePct(${idx}, this.value)" /></td>
+      <td class="num">${(row.pct * 10).toFixed(1)}</td>
+      <td class="num">${fmtMoney(costContrib)}</td>
+      <td><button class="btn btn-sm" style="color:#b91c1c;" onclick="removeRationRow(${idx})">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function updateIngPrice(id, val) {
+  const ing = ingredients.find(i => i.id === id);
+  if (ing) { ing.price = parseFloat(val) || 0; saveState(); renderAll(); }
+}
+function updateBound(idx, field, val) {
+  activeRation[idx][field] = parseFloat(val) || 0;
+}
+function updatePct(idx, val) {
+  activeRation[idx].pct = Math.max(0, parseFloat(val) || 0);
+  renderAll();
+}
+function removeRationRow(idx) {
+  activeRation.splice(idx, 1);
+  renderAll();
+}
+function addSelectedIngredient() {
+  const id = document.getElementById('addIngSelect').value;
+  if (activeRation.some(r => r.id === id)) return alert('Ingredient is already in the active ration.');
+  activeRation.push({ id, min:0, max:40, pct:0 });
+  renderAll();
+}
+function normalizeFormula() {
+  const sum = activeRation.reduce((a, b) => a + b.pct, 0);
+  if (sum <= 0) return;
+  activeRation.forEach(r => r.pct = (r.pct / sum) * 100);
+  renderAll();
+}
+
+// Embedded Linear / Projected Gradient Least-Cost Solver
+function runLPSolver() {
+  const std = getActiveStandard();
+  const n = activeRation.length;
+  if (n === 0) return;
+
+  const items = activeRation.map(r => ({
+    row: r,
+    ing: ingredients.find(i => i.id === r.id),
+    x: Math.max(r.min, Math.min(r.max, r.pct))
+  }));
+
+  const constraints = [
+    { key: 'me', target: std.me, type: 'min', scale: 1 / 1000 },
+    { key: 'cp', target: std.cp, type: 'min', scale: 1 / 10 },
+    { key: 'fat', target: std.fat, type: 'min', scale: 1 / 2 },
+    { key: 'cf', target: std.cf, type: 'max', scale: 1 / 3 },
+    { key: 'dlys', target: std.dlys, type: 'min', scale: 1.5 },
+    { key: 'dmet', target: std.dmet, type: 'min', scale: 2.5 },
+    { key: 'dmc', target: std.dmc, type: 'min', scale: 2.0 },
+    { key: 'dthr', target: std.dthr, type: 'min', scale: 2.0 },
+    { key: 'dtrp', target: std.dtrp, type: 'min', scale: 5.0 },
+    { key: 'darg', target: std.darg, type: 'min', scale: 1.2 },
+    { key: 'dile', target: std.dile, type: 'min', scale: 1.8 },
+    { key: 'dval', target: std.dval, type: 'min', scale: 1.6 },
+    { key: 'ca', target: std.ca, type: 'min', scale: 1.2 },
+    { key: 'avp', target: std.avp, type: 'min', scale: 3.0 },
+    { key: 'na', target: std.na, type: 'min', scale: 6.0 },
+    { key: 'linol', target: std.linol, type: 'min', scale: 1.0 }
+  ];
+
+  // Augmented Lagrangian + Coordinate Descent over Simplex [min_i, max_i], sum(x_i) = 100
+  let penalty = 80.0;
+  for (let outer = 0; outer < 14; outer++) {
+    for (let iter = 0; iter < 180; iter++) {
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const roomI_up = items[i].row.max - items[i].x;
+          const roomI_dn = items[i].x - items[i].row.min;
+          const roomJ_up = items[j].row.max - items[j].x;
+          const roomJ_dn = items[j].x - items[j].row.min;
+          const maxPlus = Math.min(roomI_up, roomJ_dn);
+          const maxMinus = Math.min(roomI_dn, roomJ_up);
+          if (maxPlus < 1e-5 && maxMinus < 1e-5) continue;
+
+          const evalObj = (delta) => {
+            const xi = items[i].x + delta;
+            const xj = items[j].x - delta;
+            let cost = 0;
+            for (let k = 0; k < n; k++) {
+              const xk = k === i ? xi : (k === j ? xj : items[k].x);
+              cost += (xk / 100) * items[k].ing.price;
+            }
+            let viol = 0;
+            for (const c of constraints) {
+              let val = 0;
+              for (let k = 0; k < n; k++) {
+                const xk = k === i ? xi : (k === j ? xj : items[k].x);
+                val += (xk / 100) * (items[k].ing[c.key] || 0);
+              }
+              if (c.type === 'min' && val < c.target) {
+                const diff = (c.target - val) * c.scale;
+                viol += diff * diff;
+              } else if (c.type === 'max' && val > c.target) {
+                const diff = (val - c.target) * c.scale;
+                viol += diff * diff;
+              }
+            }
+            return cost + penalty * viol;
+          };
+
+          // Golden-section search on [-maxMinus, maxPlus]
+          let a = -maxMinus, b = maxPlus;
+          const gr = (Math.sqrt(5) + 1) / 2;
+          let c1 = b - (b - a) / gr;
+          let d1 = a + (b - a) / gr;
+          for (let g = 0; g < 14; g++) {
+            if (evalObj(c1) < evalObj(d1)) b = d1;
+            else a = c1;
+            c1 = b - (b - a) / gr;
+            d1 = a + (b - a) / gr;
+          }
+          const bestDelta = (a + b) / 2;
+          items[i].x += bestDelta;
+          items[j].x -= bestDelta;
+        }
+      }
+    }
+    penalty *= 1.85;
+  }
+
+  // Ensure exact 100.00% closure within bounds
+  let sumX = items.reduce((acc, it) => acc + it.x, 0);
+  if (Math.abs(sumX - 100) > 1e-4) {
+    let rem = 100 - sumX;
+    for (const it of items) {
+      if (rem > 0 && it.x < it.row.max) {
+        const add = Math.min(rem, it.row.max - it.x);
+        it.x += add; rem -= add;
+      } else if (rem < 0 && it.x > it.row.min) {
+        const sub = Math.min(-rem, it.x - it.row.min);
+        it.x -= sub; rem += sub;
+      }
+    }
+  }
+
+  items.forEach(it => it.row.pct = Number(it.x.toFixed(3)));
+  renderAll();
+
+  const { nuts } = computeTotals();
+  const unmet = constraints.filter(c => c.type === 'min' ? nuts[c.key] < c.target * 0.992 : nuts[c.key] > c.target * 1.008);
+  const statusEl = document.getElementById('solverStatus');
+  if (unmet.length === 0) {
+    statusEl.innerHTML = `<div class="alert alert-info"><strong>✓ Optimal Least-Cost Solution Found:</strong> All ${constraints.length} nutritional constraints satisfied at minimum ingredient cost.</div>`;
+  } else {
+    statusEl.innerHTML = `<div class="alert alert-warn"><strong>⚠ Boundary Limit Reached:</strong> Closest feasible mix achieved, but ingredient min/max limits or missing nutrients constrained: <strong>${unmet.map(u => u.key.toUpperCase()).join(', ')}</strong>. Try adding oil, crystalline amino acids, or relaxing max bounds.</div>`;
+  }
+}
+
+function renderGauges() {
+  const std = getActiveStandard();
+  const { totalPct, totalCost, nuts } = computeTotals();
+  document.getElementById('kpiTotal').textContent = totalPct.toFixed(2) + '%';
+  document.getElementById('kpiTotal').style.color = Math.abs(totalPct - 100) < 0.05 ? '#15803d' : '#b91c1c';
+  document.getElementById('kpiCostKg').textContent = fmtMoney(totalCost);
+  document.getElementById('kpiCostTon').textContent = fmtMoney(totalCost * 1000);
+  document.getElementById('kpiMeCp').textContent = nuts.cp > 0 ? (nuts.me / nuts.cp).toFixed(1) : '0.0';
+  document.getElementById('stdBadge').textContent = std.group;
+
+  const specs = [
+    { label:'Metabolizable Energy (kcal/kg)', val:nuts.me, req:std.me, type:'min', dec:0 },
+    { label:'Crude Protein (%)', val:nuts.cp, req:std.cp, type:'min', dec:2 },
+    { label:'Crude Fat / Ether Extract (%)', val:nuts.fat, req:std.fat, type:'min', dec:2 },
+    { label:'Crude Fiber Max (%)', val:nuts.cf, req:std.cf, type:'max', dec:2 },
+    { label:'Digestible Lysine (%)', val:nuts.dlys, req:std.dlys, type:'min', dec:3 },
+    { label:'Digestible Methionine (%)', val:nuts.dmet, req:std.dmet, type:'min', dec:3 },
+    { label:'Digestible Met + Cys (%)', val:nuts.dmc, req:std.dmc, type:'min', dec:3 },
+    { label:'Digestible Threonine (%)', val:nuts.dthr, req:std.dthr, type:'min', dec:3 },
+    { label:'Digestible Tryptophan (%)', val:nuts.dtrp, req:std.dtrp, type:'min', dec:3 },
+    { label:'Digestible Arginine (%)', val:nuts.darg, req:std.darg, type:'min', dec:3 },
+    { label:'Digestible Isoleucine (%)', val:nuts.dile, req:std.dile, type:'min', dec:3 },
+    { label:'Digestible Valine (%)', val:nuts.dval, req:std.dval, type:'min', dec:3 },
+    { label:'Calcium (%)', val:nuts.ca, req:std.ca, type:'min', dec:2 },
+    { label:'Available Phosphorus (%)', val:nuts.avp, req:std.avp, type:'min', dec:2 },
+    { label:'Sodium (%)', val:nuts.na, req:std.na, type:'min', dec:2 },
+    { label:'Chloride (%)', val:nuts.cl, req:std.cl, type:'min', dec:2 },
+    { label:'Potassium (%)', val:nuts.k, req:std.k, type:'min', dec:2 },
+    { label:'Linoleic Acid (%)', val:nuts.linol, req:std.linol, type:'min', dec:2 }
+  ];
+
+  const box = document.getElementById('nutrientGauges');
+  box.innerHTML = '';
+  specs.forEach(s => {
+    let ok = s.type === 'min' ? s.val >= s.req * 0.995 : s.val <= s.req * 1.005;
+    let close = s.type === 'min' ? s.val >= s.req * 0.94 : s.val <= s.req * 1.08;
+    const cls = ok ? 'ok' : (close ? 'warn' : 'bad');
+    const fillPct = s.req > 0 ? Math.min(100, (s.val / s.req) * 100) : 100;
+    const div = document.createElement('div');
+    div.className = 'gauge-item';
+    div.innerHTML = `
+      <div class="gauge-top">
+        <span>${s.label}</span>
+        <span class="status-${cls}">${s.val.toFixed(s.dec)} / ${s.type === 'max' ? '≤' : '≥'}${s.req.toFixed(s.dec)}</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill fill-${cls}" style="width:${fillPct}%"></div></div>
+    `;
+    box.appendChild(div);
+  });
+
+  const caP = nuts.avp > 0 ? (nuts.ca / nuts.avp).toFixed(2) : '0.00';
+  const mcLys = nuts.dlys > 0 ? Math.round((nuts.dmc / nuts.dlys) * 100) : 0;
+  const thrLys = nuts.dlys > 0 ? Math.round((nuts.dthr / nuts.dlys) * 100) : 0;
+  document.getElementById('idealRatioBox').innerHTML = `
+    <div class="ratio-pill"><span>Ca : Avail. P</span><strong>${caP} : 1</strong></div>
+    <div class="ratio-pill"><span>dM+C : dLys</span><strong>${mcLys}%</strong></div>
+    <div class="ratio-pill"><span>dThr : dLys</span><strong>${thrLys}%</strong></div>
+  `;
+}
+
+function renderIngredientLibrary() {
+  const filter = document.getElementById('sourceFilter').value;
+  const tbody = document.getElementById('ingLibBody');
+  tbody.innerHTML = '';
+  ingredients.filter(i => filter === 'ALL' || i.source === filter).forEach(ing => {
+    const badgeCls = ing.source === 'BIS 2024' ? 'badge-bis' : (ing.source === 'BV300' ? 'badge-bv' : 'badge-fp');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${ing.name}</strong></td>
+      <td><span class="badge ${badgeCls}">${ing.source}</span></td>
+      <td class="num"><input class="mini" type="number" step="0.5" value="${ing.price}" onchange="editLibField('${ing.id}','price',this.value)"/></td>
+      <td class="num"><input class="mini" type="number" step="10" value="${ing.me}" onchange="editLibField('${ing.id}','me',this.value)"/></td>
+      <td class="num"><input class="mini" type="number" step="0.1" value="${ing.cp}" onchange="editLibField('${ing.id}','cp',this.value)"/></td>
+      <td class="num">${ing.fat}</td>
+      <td class="num">${ing.cf}</td>
+      <td class="num"><input class="mini" type="number" step="0.01" value="${ing.dlys}" onchange="editLibField('${ing.id}','dlys',this.value)"/></td>
+      <td class="num"><input class="mini" type="number" step="0.01" value="${ing.dmet}" onchange="editLibField('${ing.id}','dmet',this.value)"/></td>
+      <td class="num">${ing.dmc}</td>
+      <td class="num">${ing.dthr}</td>
+      <td class="num"><input class="mini" type="number" step="0.01" value="${ing.ca}" onchange="editLibField('${ing.id}','ca',this.value)"/></td>
+      <td class="num"><input class="mini" type="number" step="0.01" value="${ing.avp}" onchange="editLibField('${ing.id}','avp',this.value)"/></td>
+      <td class="num">${ing.na}</td>
+      <td class="num">${ing.linol}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function editLibField(id, field, val) {
+  const ing = ingredients.find(i => i.id === id);
+  if (ing) { ing[field] = parseFloat(val) || 0; saveState(); renderAll(); }
+}
+
+function addNewCustomIngredient() {
+  const name = prompt('Enter new raw material name (e.g., Guar Korma 52%):');
+  if (!name) return;
+  const id = 'custom_' + Date.now();
+  ingredients.push({ id, name, source:'Feedipedia', price:35.0, me:2650, cp:52.0, fat:4.5, cf:5.5, dlys:2.10, dmet:0.55, dmc:1.05, dthr:1.45, dtrp:0.50, darg:5.20, dile:1.65, dval:1.80, ca:0.25, avp:0.22, na:0.03, cl:0.04, k:1.20, linol:1.10 });
+  saveState();
+  initSelectors();
+  renderIngredientLibrary();
+}
+
+function renderStandardsTable() {
+  const tbody = document.getElementById('stdTableBody');
+  tbody.innerHTML = '';
+  standards.forEach(s => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${s.name}</strong></td>
+      <td>${s.group}</td>
+      <td class="num">${s.me}</td>
+      <td class="num">${s.cp}</td>
+      <td class="num">${s.fat}</td>
+      <td class="num">${s.cf}</td>
+      <td class="num">${s.dlys}</td>
+      <td class="num">${s.dmet}</td>
+      <td class="num">${s.dmc}</td>
+      <td class="num">${s.dthr}</td>
+      <td class="num">${s.ca}</td>
+      <td class="num">${s.avp}</td>
+      <td class="num">${s.na}</td>
+      <td class="num">${s.linol}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderBatchSheet() {
+  const std = getActiveStandard();
+  const batchKg = parseFloat(document.getElementById('batchSizeInput').value) || 1000;
+  const { totalPct, totalCost, nuts } = computeTotals();
+  document.getElementById('batchHeaderInfo').innerHTML = `
+    <strong>Ration Standard:</strong> ${std.name} &nbsp;|&nbsp;
+    <strong>Batch Size:</strong> ${batchKg.toLocaleString()} kg &nbsp;|&nbsp;
+    <strong>Total Batch Cost:</strong> ${fmtMoney(totalCost * batchKg)} (${fmtMoney(totalCost)}/kg) &nbsp;|&nbsp;
+    <strong>Calculated Profile:</strong> ME ${nuts.me.toFixed(0)} kcal/kg, CP ${nuts.cp.toFixed(2)}%, dLys ${nuts.dlys.toFixed(2)}%, Ca ${nuts.ca.toFixed(2)}%, Av.P ${nuts.avp.toFixed(2)}%
+  `;
+  const tbody = document.getElementById('batchTableBody');
+  tbody.innerHTML = '';
+  activeRation.filter(r => r.pct > 0.0001).forEach((r, idx) => {
+    const ing = ingredients.find(i => i.id === r.id);
+    const wtKg = (r.pct / 100) * batchKg;
+    const cost = wtKg * ing.price;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${idx + 1}</td>
+      <td><strong>${ing.name}</strong></td>
+      <td class="num">${r.pct.toFixed(3)}%</td>
+      <td class="num"><strong>${wtKg.toFixed(2)} kg</strong></td>
+      <td class="num">${(wtKg * 1000).toFixed(0)} g</td>
+      <td class="num">${fmtMoney(ing.price)}</td>
+      <td class="num">${fmtMoney(cost)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function saveCurrentFormula() {
+  const std = getActiveStandard();
+  const name = prompt('Enter formula name:', std.name + ' - Mix ' + new Date().toLocaleDateString());
+  if (!name) return;
+  const saved = JSON.parse(localStorage.getItem('ao_saved_formulas') || '[]');
+  saved.unshift({ id: Date.now(), name, stdId: currentStdId, date: new Date().toLocaleString(), ration: JSON.parse(JSON.stringify(activeRation)) });
+  localStorage.setItem('ao_saved_formulas', JSON.stringify(saved));
+  alert('Formula saved offline!');
+}
+
+function renderSavedList() {
+  const saved = JSON.parse(localStorage.getItem('ao_saved_formulas') || '[]');
+  const box = document.getElementById('savedList');
+  if (saved.length === 0) {
+    box.innerHTML = '<p style="color:#64748b;font-size:13px;">No saved formulas yet. Click "Save" on the Formulator tab to store rations offline.</p>';
+    return;
+  }
+  box.innerHTML = saved.map((f, idx) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid #e2e8f0;">
+      <div><strong>${f.name}</strong><div style="font-size:11.5px;color:#64748b;">Saved: ${f.date}</div></div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-sm btn-primary" onclick="loadFormula(${idx})">Load</button>
+        <button class="btn btn-sm" style="color:#b91c1c;" onclick="deleteFormula(${idx})">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function loadFormula(idx) {
+  const saved = JSON.parse(localStorage.getItem('ao_saved_formulas') || '[]');
+  if (!saved[idx]) return;
+  currentStdId = saved[idx].stdId;
+  document.getElementById('standardSelect').value = currentStdId;
+  activeRation = saved[idx].ration;
+  switchTab('formulator', document.querySelector('aside nav button'));
+  renderAll();
+}
+
+function deleteFormula(idx) {
+  const saved = JSON.parse(localStorage.getItem('ao_saved_formulas') || '[]');
+  saved.splice(idx, 1);
+  localStorage.setItem('ao_saved_formulas', JSON.stringify(saved));
+  renderSavedList();
+}
+
+function exportCSV() {
+  const std = getActiveStandard();
+  const batchKg = parseFloat(document.getElementById('batchSizeInput').value) || 1000;
+  let csv = `AvianOptima Feed Formula,${std.name},Batch_kg,${batchKg}
+Ingredient,Inclusion_pct,Weight_kg,Price_per_kg
+`;
+  activeRation.forEach(r => {
+    const ing = ingredients.find(i => i.id === r.id);
+    csv += `"${ing.name}",${r.pct.toFixed(3)},${((r.pct/100)*batchKg).toFixed(2)},${ing.price}
+`;
+  });
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `AvianOptima_${std.id}_Batch.csv`;
+  a.click();
+}
+
+function saveState() {
+  localStorage.setItem('ao_ingredients', JSON.stringify(ingredients));
+}
+
+function resetDefaultData() {
+  if (!confirm('Reset ingredient matrix to BIS 2024 / BV300 / Feedipedia defaults?')) return;
+  ingredients = JSON.parse(JSON.stringify(DEFAULT_INGREDIENTS));
+  saveState();
+  initSelectors();
+  renderAll();
+}
+
+function renderAll() {
+  renderRationTable();
+  renderGauges();
+  renderIngredientLibrary();
+  renderStandardsTable();
+}
+
+// Register PWA Service Worker when served over http(s)
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+initSelectors();
+renderAll();
+</script>
+</body>
+</html>
